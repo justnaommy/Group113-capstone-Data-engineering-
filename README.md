@@ -1,48 +1,132 @@
 # Online Retail Data Platform (Capstone Project)
 
-An end-to-end **Extract → Load → Transform (ELT)** data engineering pipeline that extracts transactional retail data from a read-only Supabase PostgreSQL source (`shop` schema), loads it incrementally into a local PostgreSQL data warehouse (`staging` schema), and transforms it with **dbt** into a tested star schema (`analytics` schema) for business reporting.
+An end-to-end **Extract → Load → Transform (ELT)** data engineering platform that extracts messy transactional data from a read-only Supabase PostgreSQL database (`shop` schema), loads it incrementally into a shared **Neon PostgreSQL** data warehouse (`staging` schema), and transforms it with **dbt** into a tested star schema (`analytics` schema) for business reporting.
 
 ---
 
-## Architecture
+## 1. Problem Being Solved
 
-```
+The company's live e-commerce store runs on a normalized OLTP PostgreSQL database (`shop` schema). Analysts cannot report directly on it because:
+- Heavy analytical queries can contend with live customer transactions.
+- The source data contains real-world quality issues (duplicate customer emails, inconsistent order status casing, invalid product costs and item quantities, missing postal codes, and missing payment timestamps).
+- Normalized OLTP tables require complex multi-table joins for routine business reporting.
+
+This platform solves those problems by isolating analytics in a separate **Neon PostgreSQL** data warehouse, automating idempotent incremental ingestion in Python, and building a clean, tested star schema in dbt.
+
+---
+
+## 2. Architecture
+
+```text
 Source DB (Supabase PostgreSQL, schema: shop)     <- read-only
         |
-        |  Extract + Load: Python (full + incremental)
+        |  Extract + Load: Python (full + incremental via updated_at)
         v
-Warehouse: staging schema (raw copies of source tables)
+Warehouse (Neon PostgreSQL): staging schema (raw copies + watermarks + run logs)
         |
-        |  dbt (staging -> marts)
+        |  dbt (staging views -> analytics star schema)
         v
-Warehouse: analytics schema (star schema: facts and dimensions)
+Warehouse (Neon PostgreSQL): analytics schema (facts and dimensions)
         |
         v
-SQL analysis (5 business questions)
+SQL Business Analysis (sql/analysis_queries.sql)
 ```
 
 ---
 
-## Learning Progress Tracker
+## 3. Technologies Used
 
-### Concepts Introduced
-- OLTP (normalized transactional source) vs. OLAP (denormalized analytical warehouse)
-- Why a separate warehouse protects live store transactions
-- Secret management with `.env` and `.gitignore`
-- Python Extract & Load vs. managed ingestion (Airbyte)
+- **Source Database:** Supabase PostgreSQL (`shop` schema, read-only via session pooler)
+- **Data Warehouse:** Neon PostgreSQL (`staging` and `analytics` schemas, SSL enabled)
+- **Extract & Load:** Python 3, `pandas`, `SQLAlchemy`, `psycopg2-binary`, `python-dotenv`
+- **Transformations & Testing:** `dbt-postgres`
+- **Analysis & Reporting:** PostgreSQL SQL (CTEs, `LAG`, `DENSE_RANK`, `NTILE`, `FILTER`)
+- **Collaboration:** Git & GitHub (feature-branch workflow + Pull Requests)
 
-### Questions Answered & Technical Decisions
-- Explained the project goal, warehouse isolation, and OLTP vs. OLAP differences.
-- Selected **Option 1: Python** for Extract & Load to gain full control over chunking, watermarks, retries, and logging.
+---
 
-### Areas Understood Well
-- Core purpose of ELT and separating transactional vs. analytical workloads
-- Keeping credentials out of version control using `.env`
+## 4. Database & Pipeline Explanation
 
-### Areas Needing More Practice / Upcoming
-- [ ] Local PostgreSQL warehouse setup & source connection verification
-- [ ] Source data exploration & data quality profiling
-- [ ] Star schema modeling (fact grain, dimensions, surrogate keys)
-- [ ] Idempotent incremental extraction (watermarks, chunking, retries, logging)
-- [ ] dbt staging/mart models, seeds, and tests
-- [ ] Analytical SQL queries (CTEs, `LAG`, window ranking, retention)
+### Extract & Load (`feature/extraction-loading`)
+- **Full Load:** Small/reference tables (`categories`, `products`, `customers`, `addresses`).
+- **Incremental Load:** Large/changing tables (`orders`, `order_items`, `payments`) filtered by `updated_at > last_updated_at` using `staging.pipeline_watermarks`.
+- **Chunking:** `order_items`, `orders`, and `payments` are extracted in 1,000-row chunks.
+- **Idempotency:** Uses PostgreSQL `INSERT ... ON CONFLICT (<pk>) DO UPDATE` so re-runs never create duplicate rows.
+- **Reliability:** 3-attempt retry logic on transient `OperationalError`s, with audit logs written to `logs/pipeline.log` and `staging.pipeline_run_log`.
+
+### Transformations (`feature/dbt-transformations`)
+- **Staging Views (`stg_*`):** Standardizes order/payment statuses, deduplicates customers by email, nullifies invalid product costs, filters invalid item quantities (`quantity > 0`), and maps states using `seeds/state_mapping.csv`.
+- **Incremental Mart:** `fact_order_items` is materialized incrementally by `updated_at` (`unique_key='order_item_id'`).
+- **Data Quality Report:** Full profiling findings and transformation handling are documented in [`docs/data_quality.md`](docs/data_quality.md).
+
+---
+
+## 5. Warehouse Design (Star Schema)
+
+The `analytics` layer follows a star schema designed around two fact tables and three conformed dimensions:
+
+| Table | Type | Grain / Role |
+| :--- | :--- | :--- |
+| `analytics.fact_order_items` | Fact (Incremental) | **1 row per `order_item_id`** (line item joined with order header status & date). |
+| `analytics.fact_payments` | Fact | **1 row per `payment_id`** (payment attempt method, status, amount, date). |
+| `analytics.dim_customer` | Dimension | **1 row per deduplicated customer** with address attributes. |
+| `analytics.dim_product` | Dimension | **1 row per product** enriched with `category_name`. |
+| `analytics.dim_date` | Dimension | **1 row per calendar day** (`2020-01-01` to `2030-12-31`, `date_key` `YYYYMMDD`). |
+
+*(Warehouse ERD files `docs/warehouse_erd.dbml` and `docs/warehouse_erd.png` are maintained on `feature/dbt-transformations`.)*
+
+---
+
+## 6. How to Run the Project
+
+### A. Clone & Set Up Environment
+```bash
+git clone git@github.com:justnaommy/Group113-capstone-Data-engineering-.git
+cd Group113-capstone-Data-engineering-
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+Fill in `.env` with your read-only `SOURCE_DB_*` (Supabase session pooler) and `WAREHOUSE_DB_URL` / `WAREHOUSE_DB_*` (Neon PostgreSQL with `sslmode=require`). Never commit `.env` or `profiles.yml`.
+
+### B. Run Extract & Load (Python)
+```bash
+python -m src.db      # Verify Supabase source and Neon warehouse connections
+python -m src.main    # Extract from shop.* and upsert into staging.*
+```
+
+### C. Run dbt Transformations & Tests (from `dbt_retail/` once merged)
+```bash
+cd dbt_retail
+set -a && source ../.env && set +a
+dbt debug
+dbt seed
+dbt run
+dbt test
+dbt docs generate
+```
+
+### D. Run Business Analysis Queries
+Execute [`sql/analysis_queries.sql`](sql/analysis_queries.sql) against the `analytics` schema in Neon (e.g., via `psql` or pgAdmin).
+
+---
+
+## 7. Five Business Questions (`sql/analysis_queries.sql`)
+
+1. **Monthly Revenue & MoM Comparison:** Uses CTEs + `LAG()` over `fact_order_items` (`order_status = 'completed'`) joined to `dim_date`.
+2. **Top 5 Products by Revenue per Category:** Uses `DENSE_RANK() OVER (PARTITION BY category_name ORDER BY SUM(line_total) DESC)`.
+3. **Customer Lifetime Value & Tiers (Gold / Silver / Bronze):** Aggregates completed spend per customer and assigns tiers with `NTILE(3)`.
+4. **Payment Success Rate by Method:** Queries `fact_payments` directly (avoiding order-item join fanout) to compute success rate `%` per `payment_method`.
+5. **New vs. Returning Customers per Month:** Compares each customer's `activity_month` against their `MIN(order_month)` (`first_order_month`).
+
+---
+
+## 8. Team Contributions & Git Branch Strategy
+
+| Branch | Owner | Scope |
+| :--- | :--- | :--- |
+| `main` | Coordinator | Stable, integrated codebase updated via Pull Requests only. |
+| `feature/extraction-loading` | Person 1 (Naomi) | Staging/analytics DDL, Python EL pipeline (`src/*`), watermarks, chunking, retries, logging, and Neon integration. |
+| `feature/dbt-transformations` | Person 2 | Star schema ERD (`docs/warehouse_erd.*`), dbt project (`dbt_retail/`), `stg_*` models, `state_mapping.csv` seed, marts, and dbt tests. |
+| `feature/sql-analysis` | Person 3 | Business analysis queries (`sql/analysis_queries.sql`), Data Quality Report (`docs/data_quality.md`), README, and QA validation. |
