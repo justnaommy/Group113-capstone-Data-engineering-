@@ -15,6 +15,7 @@ SELECT
     o.order_status,
     oi.quantity,
     oi.unit_price,
+    oi.discount_pct,
     oi.line_total,
     oi.updated_at
 FROM {{ ref('stg_order_items') }} oi
