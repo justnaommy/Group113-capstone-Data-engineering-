@@ -130,26 +130,3 @@ Execute [`sql/analysis_queries.sql`](sql/analysis_queries.sql) against the `anal
 | `feature/extraction-loading` | Person 1 (Naomi) | Staging/analytics DDL, Python EL pipeline (`src/*`), watermarks, chunking, retries, logging, and Neon integration. |
 | `feature/dbt-transformations` | Person 2 | Star schema ERD (`docs/warehouse_erd.*`), dbt project (`dbt_retail/`), `stg_*` models, `state_mapping.csv` seed, marts, and dbt tests. |
 | `feature/sql-analysis` | Person 3 | Business analysis queries (`sql/analysis_queries.sql`), Data Quality Report (`docs/data_quality.md`), README, and QA validation. |
-
----
-
-## 9. Learning Progress Tracker
-
-### Concepts Introduced & Applied
-- OLTP vs. OLAP and warehouse isolation
-- Secret management (`.env`, `.env.example`, `.gitignore`)
-- Supabase session pooler and context-managed DB connections
-- Full vs. incremental extraction (`updated_at` watermark) and chunked reads
-- Idempotent upserts (`INSERT ... ON CONFLICT DO UPDATE`), retries, and audit logging
-- Star schema modeling, dbt staging vs. marts, and analytical SQL (`LAG`, `DENSE_RANK`, `NTILE`)
-
-### Verified Completed Tasks
-- [x] Project setup, `.env`, and Supabase + Neon connectivity (`src/config.py`, `src/db.py`)
-- [x] Source profiling across all 7 `shop.*` tables
-- [x] Python EL pipeline (`src/main.py`) loaded all 7 tables into `neondb.staging` with idempotent re-runs and retry handling
-- [x] Data Quality Report (`docs/data_quality.md`) and 5 business analysis queries (`sql/analysis_queries.sql`)
-
-### Pending Integration
-- [ ] Merge `feature/extraction-loading`, `feature/dbt-transformations`, and `feature/sql-analysis` into `main`
-- [ ] Align `dbt_retail` staging column names with `neondb.staging` and run `dbt seed`, `dbt run`, `dbt test`, `dbt docs generate`
-- [ ] Execute `sql/analysis_queries.sql` directly against `neondb.analytics` after `dbt run`
