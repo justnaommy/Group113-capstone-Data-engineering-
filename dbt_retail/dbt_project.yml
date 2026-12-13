@@ -1,0 +1,23 @@
+name: 'online_retail_dw'
+version: '1.0.0'
+config-version: 2
+
+profile: 'online_retail_dw'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  online_retail_dw:
+    staging:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: analytics
+      +materialized: table
