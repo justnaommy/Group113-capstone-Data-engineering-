@@ -134,3 +134,30 @@ Execute [`sql/analysis_queries.sql`](sql/analysis_queries.sql) against the `anal
 | `feature/extraction-loading` | Person 1 (Naomi) | Staging/analytics DDL, Python EL pipeline (`src/*`), watermarks, chunking, retries, logging, and Neon integration. |
 | `feature/dbt-transformations` | Person 2 | Star schema ERD (`docs/warehouse_erd.*`), dbt project (`dbt_retail/`), `stg_*` models, `state_mapping.csv` seed, marts, and dbt tests. |
 | `feature/sql-analysis` | Person 3 | Business analysis queries (`sql/analysis_queries.sql`), Data Quality Report (`docs/data_quality.md`), README, and QA validation. |
+
+---
+
+## 9. Group 113 — Data Engineering Course (Cohort 1)
+
+| # | Member Name | Email |
+| :--- | :--- | :--- |
+| 1 | Ajiboye Joshua Omotayo | johnomo462@gmail.com |
+| 2 | Akinsiku Temiloluwa Naomi | temiloluwaakinsiku2006@gmail.com |
+| 3 | Augustine Oche | augustineoche02@gmail.com |
+| 4 | Ayanlade Omowunmi | mercyomowunmi7@gmail.com |
+| 5 | Benito Daniel | danbeengon@gmail.com |
+| 6 | Cecilia Emmanuel | ceciliaemmanuel871@gmail.com |
+| 7 | Chukwudi Ezekiel Ogadinma | adept2luv@gmail.com |
+| 8 | Dickson Ezeoke Johnson | dicksonjohnson35@gmail.com |
+| 9 | Emmanuel Igbeng | emmanueligbeng01@gmail.com |
+| 10 | Olamilekan Ifeoluwa Ayomide | ayomidenelsoon@gmail.com |
+| 11 | Olanubi Moses | olanubimoses25@gmail.com |
+| 12 | Olulaja Olanrewaju | olulajaola@gmail.com |
+| 13 | Oluwabukola Amoo | harbike88@gmail.com |
+| 14 | Onah Emmanuel Ebube | onahebube5@gmail.com |
+| 15 | Oyewunmi Ahmad Olamilekan | olamilekanahmad35@gmail.com |
+| 16 | Patrick Joseph | josephkelechi305@gmail.com |
+| 17 | Prosper Igbinoba | igbinobap4@gmail.com |
+| 18 | Racheal Onoja | rachealonoja00@gmail.com |
+| 19 | Robel Biruk | natim7520@gmail.com |
+| 20 | Segun Ayobamidele | ayobamidelesegundaniel@gmail.com |
