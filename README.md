@@ -161,5 +161,5 @@ Execute [`sql/analysis_queries.sql`](sql/analysis_queries.sql) against the `anal
 | :--- | :--- | :--- |
 | `main` | Coordinator | Stable, integrated codebase updated via Pull Requests only. |
 | `feature/extraction-loading` | Person 1 (Naomi) | Staging/analytics DDL, Python EL pipeline (`src/*`), watermarks, chunking, retries, logging, and Neon integration. |
-| `feature/dbt-transformations` | Person 2 | Star schema ERD (`docs/warehouse_erd.*`), dbt project (`dbt_retail/`), `stg_*` models, `state_mapping.csv` seed, marts, and dbt tests. |
-| `feature/sql-analysis` | Person 3 | Business analysis queries (`sql/analysis_queries.sql`), Data Quality Report (`docs/data_quality.md`), README, and QA validation. |
+| `feature/dbt-transformations` | Person 2(Robel) | Star schema ERD (`docs/warehouse_erd.*`), dbt project (`dbt_retail/`), `stg_*` models, `state_mapping.csv` seed, marts, and dbt tests. |
+| `feature/sql-analysis` | Person 3(Naomi) | Business analysis queries (`sql/analysis_queries.sql`), Data Quality Report (`docs/data_quality.md`), README, and QA validation. |
