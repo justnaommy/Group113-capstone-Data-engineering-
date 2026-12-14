@@ -1,7 +1,7 @@
 from contextlib import contextmanager
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
-from src.config import get_source_config, get_warehouse_config
+from src.config import get_source_config, get_warehouse_url
 
 
 def get_source_engine() -> Engine:
@@ -11,8 +11,8 @@ def get_source_engine() -> Engine:
 
 
 def get_warehouse_engine() -> Engine:
-    """Create a SQLAlchemy engine for the local PostgreSQL warehouse."""
-    url = get_warehouse_config().to_sqlalchemy_url()
+    """Create a SQLAlchemy engine for the shared Neon / PostgreSQL warehouse."""
+    url = get_warehouse_url()
     return create_engine(url, pool_pre_ping=True)
 
 
@@ -27,7 +27,7 @@ def db_connection(engine: Engine):
 
 
 def test_connections() -> None:
-    """Verify connectivity to both source (shop.customers) and local warehouse."""
+    """Verify connectivity to both source (shop.customers) and warehouse DB."""
     source_engine = get_source_engine()
     try:
         with db_connection(source_engine) as conn:
@@ -39,8 +39,8 @@ def test_connections() -> None:
     wh_engine = get_warehouse_engine()
     try:
         with db_connection(wh_engine) as conn:
-            ok = conn.execute(text("SELECT 1;")).scalar()
-            print(f"[OK] Warehouse DB connected! Health check returned: {ok}")
+            db_name = conn.execute(text("SELECT current_database();")).scalar()
+            print(f"[OK] Warehouse DB connected! Database: {db_name}")
     finally:
         wh_engine.dispose()
 
