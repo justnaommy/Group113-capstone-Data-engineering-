@@ -49,11 +49,11 @@ This report distinguishes clearly between:
 6. **Payment Status & Date Fallback (`stg_payments.sql`):**
    - Normalizes `payment_method` and `payment_status` (`'succeeded'`, `'failed'`, `'pending'`), and falls back to `COALESCE(paid_at, updated_at)` when payment timestamp is missing.
 
-### B. QA Findings — Outstanding Alignment Required Before `dbt run`
-During QA review of `origin/feature/dbt-transformations` against `neondb.staging`, we identified **5 column/schema mismatches** that Person 2 needs to align before `dbt run` and `dbt test` will pass against Neon:
-1. `staging.products` columns are `unit_price` and `cost_price`, whereas `stg_products.sql` references `price` and `cost`.
-2. `staging.addresses` column is `address_line`, whereas `stg_addresses.sql` references `street_address`.
-3. `staging.payments` columns are `payment_status` and `paid_at`, whereas `stg_payments.sql` references `status` and `payment_date`.
-4. `stg_payments.sql` / `schema.yml`: `staging.payments` uses `'successful'` (1,222 rows) and `'refunded'` (59 rows), whereas `stg_payments.sql` only maps `'success'`, `'succeeded'`, `'completed'`, `'paid'` (missing `'successful'`) and `schema.yml` `accepted_values` only lists `['succeeded', 'failed', 'pending']`.
-5. `dim_customer.sql` joins `stg_customers` to `stg_addresses` without filtering `is_default = TRUE` or deduplicating to 1 address per customer, which can fail the `unique` test on `dim_customer.customer_id` (465 addresses for 310 customers).
-6. `stg_order_items.sql` computes `quantity * unit_price` without applying `discount_pct` (`quantity * unit_price * (1 - COALESCE(discount_pct, 0) / 100.0)`).
+### B. QA Alignment Resolution (Verified)
+During initial QA review, 6 column/schema mismatches were identified between `neondb.staging` and `dbt_retail/`. All 6 items were resolved on `feature/dbt-transformations` (`0856558`) and verified with `dbt seed` (`PASS=1`), `dbt run` (`PASS=12`), and `dbt test` (`PASS=14`):
+1. `stg_products.sql`: aligned to `unit_price` and `cost_price`.
+2. `stg_addresses.sql`: aligned to `address_line`.
+3. `stg_payments.sql`: aligned to `payment_status` and `paid_at`.
+4. `stg_payments.sql` / `schema.yml`: mapped `'successful'` and `'refunded'` consistently with `accepted_values`.
+5. `dim_customer.sql`: deduplicated addresses to 1 per customer (`is_default DESC, address_id ASC`), preserving `310` unique `customer_id` rows.
+6. `stg_order_items.sql`: computes `line_total` with `discount_pct` applied (`quantity * unit_price * (1 - COALESCE(discount_pct, 0) / 100.0)`).

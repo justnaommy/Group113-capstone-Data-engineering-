@@ -73,7 +73,11 @@ The `analytics` layer follows a star schema designed around two fact tables and 
 | `analytics.dim_product` | Dimension | **1 row per product** enriched with `category_name`. |
 | `analytics.dim_date` | Dimension | **1 row per calendar day** (`2020-01-01` to `2030-12-31`, `date_key` `YYYYMMDD`). |
 
-*(Warehouse ERD files `docs/warehouse_erd.dbml` and `docs/warehouse_erd.png` are maintained on `feature/dbt-transformations`.)*
+### Warehouse ERD
+
+![Star Schema Warehouse ERD](docs/warehouse_erd.png)
+
+*(Schema source: [`docs/warehouse_erd.dbml`](docs/warehouse_erd.dbml) | dbt lineage: [`docs/dbt_lineage.png`](docs/dbt_lineage.png))*
 
 ---
 
@@ -96,7 +100,7 @@ python -m src.db      # Verify Supabase source and Neon warehouse connections
 python -m src.main    # Extract from shop.* and upsert into staging.*
 ```
 
-### C. Run dbt Transformations & Tests (from `dbt_retail/` once merged)
+### C. Run dbt Transformations & Tests (from `dbt_retail/`)
 ```bash
 cd dbt_retail
 set -a && source ../.env && set +a
