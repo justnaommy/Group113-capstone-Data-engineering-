@@ -1,0 +1,56 @@
+Table dim_customer {
+  customer_id int [pk]
+  first_name varchar
+  last_name varchar
+  email varchar
+  phone varchar
+  city varchar
+  state_code varchar
+  country varchar
+  created_at timestamp
+}
+
+Table dim_product {
+  product_id int [pk]
+  product_name varchar
+  category_id int
+  category_name varchar
+  price numeric
+  cost numeric
+}
+
+Table dim_date {
+  date_key int [pk]
+  full_date date
+  year int
+  quarter int
+  month int
+  month_name varchar
+  day_of_month int
+  day_of_week int
+  is_weekend boolean
+}
+
+Table fact_order_items {
+  order_item_id int [pk]
+  order_id int
+  customer_id int [ref: > dim_customer.customer_id]
+  product_id int [ref: > dim_product.product_id]
+  order_date_key int [ref: > dim_date.date_key]
+  order_date timestamp
+  order_status varchar
+  quantity int
+  unit_price numeric
+  line_total numeric
+}
+
+Table fact_payments {
+  payment_id int [pk]
+  order_id int
+  customer_id int [ref: > dim_customer.customer_id]
+  payment_date_key int [ref: > dim_date.date_key]
+  payment_date timestamp
+  payment_method varchar
+  payment_status varchar
+  amount numeric
+}
