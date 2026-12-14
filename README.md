@@ -84,7 +84,7 @@ SQL Business Analysis (sql/analysis_queries.sql)
 - **Reliability:** 3-attempt retry logic on transient `OperationalError`s, with audit logs written to `logs/pipeline.log` and `staging.pipeline_run_log`.
 
 ### Transformations (`feature/dbt-transformations`)
-- **Staging Views (`stg_*`):** Standardizes order/payment statuses, deduplicates customers by email, nullifies invalid product costs, filters invalid item quantities (`quantity > 0`), and maps states using `seeds/state_mapping.csv`.
+- **Staging Views (`stg_*`):** Standardizes order/payment statuses, deduplicates customers by `customer_id` and flags duplicate emails, nullifies invalid product costs, filters invalid item quantities (`quantity > 0`), and maps states using `seeds/state_mapping.csv`.
 - **Incremental Mart:** `fact_order_items` is materialized incrementally by `updated_at` (`unique_key='order_item_id'`).
 - **Data Quality Report:** Full profiling findings and transformation handling are documented in [`docs/data_quality.md`](docs/data_quality.md).
 
@@ -106,7 +106,11 @@ The `analytics` layer follows a star schema designed around two fact tables and 
 
 ![Star Schema Warehouse ERD](docs/warehouse_erd.png)
 
-*(Schema source: [`docs/warehouse_erd.dbml`](docs/warehouse_erd.dbml) | dbt lineage: [`docs/dbt_lineage.png`](docs/dbt_lineage.png))*
+*(Schema source: [`docs/warehouse_erd.dbml`](docs/warehouse_erd.dbml))*
+
+### dbt Lineage Graph
+
+![dbt Lineage Graph](docs/dbt_lineage.png)
 
 ---
 

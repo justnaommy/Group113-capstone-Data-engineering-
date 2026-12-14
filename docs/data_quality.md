@@ -6,7 +6,7 @@ During source profiling of the read-only Supabase PostgreSQL database (`shop` sc
 
 This report distinguishes clearly between:
 - **Discovered Issues:** Verified directly against the live `shop` tables (310 customers, 465 addresses, 48 products, 8 categories, 1,500 orders, 3,651 order items, 1,583 payments).
-- **Planned / Implemented Handling:** How Person 2's dbt staging models (`dbt_retail/models/staging/stg_*.sql`) address these issues, plus **schema alignment items** caught during QA that still need to be resolved before `dbt run` succeeds on `neondb`.
+- **Planned / Implemented Handling:** How Person 2's dbt staging models (`dbt_retail/models/staging/stg_*.sql`) address these issues, plus **schema alignment items** caught and resolved during QA so `dbt run` and all 14 `dbt test` checks pass on `neondb`.
 
 ---
 
@@ -36,7 +36,7 @@ This report distinguishes clearly between:
 ### A. Implemented in dbt Staging (`feature/dbt-transformations`)
 1. **Customer Deduplication & Standardization (`stg_customers.sql`):**
    - Trims whitespace on `first_name` and `last_name`, lowercases/trims `email`.
-   - Uses `ROW_NUMBER() OVER (PARTITION BY COALESCE(NULLIF(LOWER(TRIM(email)), ''), customer_id::TEXT) ORDER BY updated_at DESC NULLS LAST, customer_id DESC)` and filters `rn = 1` to keep the latest record per email.
+   - Deduplicates by `customer_id` and flags duplicate email groups via `is_duplicate_email` so all 310 customer IDs and fact-table foreign keys remain intact.
    - Replaces missing `email` with `'unknown_' || customer_id || '@placeholder.local'` and missing `phone` with `'N/A'`.
 2. **Order Status Normalization (`stg_orders.sql`):**
    - Maps `'complete'`, `'completed'`, `'done'` (case-insensitive, trimmed) to `'completed'`, and normalizes `'cancelled'`, `'pending'`, `'shipped'` consistently.
